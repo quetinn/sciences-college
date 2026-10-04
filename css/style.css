@@ -658,6 +658,9 @@ em { font-style: italic; color: inherit; }
 .keypad { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.5rem; }
 .key { min-width: 40px; min-height: 40px; border: 0; background: var(--surface-2); border-radius: 12px; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer; color: var(--text); }
 .key:active { transform: scale(0.92); background: var(--accent-soft); }
+.key:disabled { opacity: 0.45; cursor: default; }
+.keypad-baladeur .keypad { margin: 0.35rem 0 0.2rem; }
+@media print { .keypad, .keypad-baladeur { display: none; } }
 
 /* --- Type "ordonner les étapes" --- */
 .ordonner { list-style: none; margin: 0.3rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }

@@ -10,7 +10,7 @@
 // =====================================================================
 
 import { renderMath } from './render.js';
-import { mountExercise, mountQuiz, checkAnswer, decouperTrous, diagnostic } from './engine.js';
+import { mountExercise, mountQuiz, checkAnswer, decouperTrous, diagnostic, clavierBaladeur } from './engine.js';
 import { NIVEAUX, THEMES, CHAPTERS, MATIERES, chapterById, themeById, niveauById, chaptersOf, matiereById, themesOf } from './programme.js';
 import { ymd, maitrise, libelleMaitrise, erreursChapitre, chapitresFragiles, erreursParTheme, progressionNiveau, progressionTheme, resumePourTuteur, exosReussis, serieActuelle, aCommence } from './stats.js';
 import { creerSynchro, appeler, enLigneDisponible, Tuteur } from './cloud.js';
@@ -1477,9 +1477,13 @@ function mountProbleme(host, inst, opts = {}) {
   }
   renderMath(wrap);
 
+  // Clavier de symboles : il vient se placer sous le champ dans lequel on écrit.
+  const clavier = clavierBaladeur(wrap, 'input.answer-input', (inp) => inst.questions[+inp.dataset.input], (inp) => inp.closest('.brevet-answer'));
+
   let graded = false;
   function grade() {
     let score = 0;
+    clavier.retirer();
     inst.questions.forEach((q, i) => {
       const res = wrap.querySelector(`[data-result="${i}"]`);
       let ok, message = null;

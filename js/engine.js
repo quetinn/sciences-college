@@ -462,11 +462,65 @@ function insertAtCursor(inp, text) {
   inp.focus();
 }
 
-const KEYPAD = ['x', '²', '³', '√', '(', ')', '/', '×', '−', ';', '⌫'];
+const KEYPAD = ['x', '²', '³', '√', '(', ')', '+', '−', '×', '/', '=', ';', '⌫'];
 // Grandeurs physiques : symboles d'unités difficiles à taper au clavier du téléphone
 const KEYPAD_UNITES = ['×10^', 'Ω', 'µ', '/', '³', '°C', '⌫'];
 const keypadHtml = (touches = KEYPAD) => `<div class="keypad" data-keypad>` +
-  touches.map((k) => `<button type="button" class="key" data-key="${k}">${k}</button>`).join('') + `</div>`;
+  touches.map((k) => `<button type="button" class="key" data-key="${k}"${k === '⌫' ? ' aria-label="Effacer"' : ''}>${k}</button>`).join('') + `</div>`;
+
+/** Touches utiles pour une réponse attendue : unités, maths, ou rien pour un mot. */
+const touchesPour = (q) => (q.validation === 'grandeur' ? KEYPAD_UNITES : q.validation === 'texte' ? null : KEYPAD);
+
+/** Clavier de symboles adapté à la réponse attendue ('' si la réponse est un mot). */
+export function clavierPour(q) {
+  const touches = touchesPour(q);
+  return touches ? keypadHtml(touches) : '';
+}
+
+/**
+ * Branche un clavier de symboles sur les champs de `racine` : la touche écrit
+ * dans le dernier champ focalisé (ou le premier champ, à défaut).
+ */
+export function brancherClavier(racine, clavier, selecteur = '.answer-input, .complete-input') {
+  if (!clavier) return;
+  let dernier = null;
+  racine.querySelectorAll(selecteur).forEach((inp) => inp.addEventListener('focus', () => { dernier = inp; }));
+  // mousedown annulé : le champ garde le focus (et le clavier du téléphone reste ouvert).
+  clavier.addEventListener('mousedown', (e) => e.preventDefault());
+  clavier.querySelectorAll('[data-key]').forEach((k) => k.addEventListener('click', () => {
+    const cible = dernier && dernier.isConnected ? dernier : racine.querySelector(selecteur);
+    if (!cible || cible.disabled) return;
+    insertAtCursor(cible, k.dataset.key);
+    cible.dispatchEvent(new Event('input', { bubbles: true }));
+  }));
+}
+
+/**
+ * Clavier « baladeur » pour une page à plusieurs champs (problème de brevet) :
+ * il se place sous le champ focalisé, avec les touches qui lui conviennent.
+ * `questionDe(champ)` renvoie la question associée au champ ; `placerApres(champ)`
+ * l'élément après lequel insérer le clavier.
+ */
+export function clavierBaladeur(racine, selecteur, questionDe, placerApres) {
+  const hote = document.createElement('div');
+  hote.className = 'keypad-baladeur';
+  hote.addEventListener('mousedown', (e) => e.preventDefault());
+  let cible = null;
+  hote.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-key]');
+    if (!k || !cible || cible.disabled) return;
+    insertAtCursor(cible, k.dataset.key);
+    cible.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  racine.querySelectorAll(selecteur).forEach((inp) => inp.addEventListener('focus', () => {
+    const touches = touchesPour(questionDe(inp) || {});
+    if (!touches) { hote.remove(); cible = null; return; }
+    cible = inp;
+    hote.innerHTML = keypadHtml(touches);
+    placerApres(inp).after(hote);
+  }));
+  return { retirer: () => hote.remove() };
+}
 
 /**
  * Message ciblé pour une réponse fausse (unité oubliée, formule inversée…),
@@ -557,7 +611,6 @@ export function mountExercise(container, exercice, hooks = {}) {
   let state = null;
   let hintsShown = 0, attempts = 0, solved = false, correctionStep = 0;
   let order = null;          // ordre courant (type ordonner_etapes)
-  let lastInput = null;      // dernier champ focalisé (pour le clavier)
 
   const wrap = document.createElement('div');
   wrap.className = 'exercice';
@@ -591,6 +644,7 @@ export function mountExercise(container, exercice, hooks = {}) {
             ? `<div class="doc-choix" role="group">${q.choix.map((c, k) => `<button type="button" class="assoc-opt" data-opt="${k}" aria-pressed="false">${renderChoiceHTML(c)}</button>`).join('')}</div>`
             : `<input type="text" class="answer-input doc-input" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.validation === 'grandeur' ? 'Valeur et unité…' : 'Ta réponse…'}" aria-label="Réponse à la question ${i + 1}">`}
         </li>`).join('') + `</ol>
+        ${clavierDocument()}
         <div class="answer-row"><button class="btn btn-primary" data-act="check">Vérifier</button></div>`;
     }
     if (type === 'qcm' || state.choix) {
@@ -618,14 +672,21 @@ export function mountExercise(container, exercice, hooks = {}) {
     // saisie (défaut)
     return `<div class="answer-row">
         <input type="text" class="answer-input" id="${uid}-in" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${state.validation === 'grandeur' ? 'Valeur et unité…' : 'Ta réponse…'}" aria-label="Réponse">
-        <button class="btn btn-primary" data-act="check">Vérifier</button></div>` + keypadHtml(state.validation === 'grandeur' ? KEYPAD_UNITES : KEYPAD);
+        <button class="btn btn-primary" data-act="check">Vérifier</button></div>` + clavierPour(state);
+  }
+
+  // Document : un seul clavier pour toutes les questions à saisie (unités s'il y a des grandeurs).
+  function clavierDocument() {
+    const saisies = state.questions.filter((q) => !q.choix);
+    if (!saisies.length) return '';
+    return clavierPour(saisies.find((q) => q.validation === 'grandeur') || saisies.find((q) => q.validation !== 'texte') || saisies[0]);
   }
 
   function render() {
     state = exercice.generer();
     state = type === 'associer' || type === 'legender' ? preparerAssociation(type, state)
       : type === 'document' ? preparerDocument(state) : prepareChoices(state);
-    hintsShown = 0; attempts = 0; solved = false; correctionStep = 0; lastInput = null;
+    hintsShown = 0; attempts = 0; solved = false; correctionStep = 0;
     order = null;
 
     const consigne = state.consigne || exercice.consigne || '';
@@ -710,16 +771,7 @@ export function mountExercise(container, exercice, hooks = {}) {
     };
 
     // Suivi du dernier champ focalisé + clavier mathématique
-    wrap.querySelectorAll('.answer-input, .complete-input').forEach((inp) => {
-      inp.addEventListener('focus', () => { lastInput = inp; });
-    });
-    const keypad = wrap.querySelector('[data-keypad]');
-    if (keypad) {
-      lastInput = wrap.querySelector('.answer-input, .complete-input');
-      keypad.querySelectorAll('[data-key]').forEach((k) => {
-        k.addEventListener('click', () => { const t = lastInput || wrap.querySelector('.answer-input, .complete-input'); if (t) insertAtCursor(t, k.dataset.key); });
-      });
-    }
+    brancherClavier(wrap, wrap.querySelector('[data-keypad]'));
 
     const checkBtn = wrap.querySelector('[data-act="check"]');
 
@@ -893,8 +945,8 @@ export function mountQuiz(container, questions, hooks = {}, opts = {}) {
         `</div>`;
     } else {
       body = `<div class="answer-row">
-        <input type="text" class="answer-input" placeholder="Ta réponse…" autocomplete="off" spellcheck="false">
-        <button class="btn btn-primary" data-act="valid">OK</button></div>`;
+        <input type="text" class="answer-input" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.validation === 'grandeur' ? 'Valeur et unité…' : 'Ta réponse…'}" aria-label="Réponse">
+        <button class="btn btn-primary" data-act="valid">OK</button></div>` + clavierPour(q);
     }
 
     wrap.innerHTML = `
@@ -929,7 +981,7 @@ export function mountQuiz(container, questions, hooks = {}, opts = {}) {
       next.innerHTML = idx + 1 < total ? `Question suivante ${icone('fleche', 18)}` : 'Voir mon résultat';
       next.addEventListener('click', () => { idx++; idx < total ? renderQuestion() : renderResult(); });
       fb.appendChild(next);
-      wrap.querySelectorAll('button[data-choice],button[data-vf],[data-act="valid"]')
+      wrap.querySelectorAll('button[data-choice],button[data-vf],[data-act="valid"],.answer-input,[data-key]')
         .forEach((b) => { b.disabled = true; });
     };
 
@@ -944,6 +996,7 @@ export function mountQuiz(container, questions, hooks = {}, opts = {}) {
         resolve((b.dataset.vf === 'vrai') === !!q.reponse);
       }));
     const input = wrap.querySelector('.answer-input');
+    brancherClavier(wrap, wrap.querySelector('[data-keypad]'));
     if (input) {
       const v = () => { const ok = checkAnswer(input.value, q); resolve(ok, ok ? null : diagnostic(input.value, q)); };
       wrap.querySelector('[data-act="valid"]').addEventListener('click', v);
