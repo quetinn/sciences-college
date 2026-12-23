@@ -88,6 +88,11 @@ em { font-style: italic; color: inherit; }
   font-family: var(--display); font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em;
 }
 
+/* Bandeau « Un projet de… » : part au défilement, masqué dans l'application installée */
+.bandeau-nq { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.5rem; padding: 0.3rem 0.75rem; font-size: 0.8rem; line-height: 1.5; background: var(--encre); color: #d9dbe3; }
+.bandeau-nq a { color: #fff; font-weight: 600; }
+@media (display-mode: standalone), print { .bandeau-nq { display: none; } }
+
 /* --------------------------------------------------------------- Barre du haut */
 .topbar {
   position: sticky; top: 0; z-index: 50;
@@ -245,6 +250,8 @@ em { font-style: italic; color: inherit; }
 .welcome-login { background: var(--surface); border-radius: var(--radius-sm); padding: 0.9rem 1rem; margin: 0.8rem 0 1rem; }
 .welcome-login h2, .welcome-sep { font-size: 1.05rem; margin: 0 0 0.4rem; }
 .welcome-sep { margin-top: 1rem; color: var(--muted); }
+.visite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; margin-bottom: 0.8rem; }
+.visite .btn { background: var(--surface); box-shadow: inset 0 0 0 2px var(--border); }
 .niv-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
 
 /* Barres de progression */

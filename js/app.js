@@ -52,6 +52,7 @@ const donneesVides = (settings) => ({
 
 const Store = {
   data: donneesVides(),
+  visiteur: false, // « Découvrir en visiteur » : rien n'est écrit sur l'appareil
 
   load() {
     let lu = {};
@@ -82,6 +83,7 @@ const Store = {
   },
   /** Enregistre sur l'appareil SANS déclencher d'envoi en ligne. */
   saveLocal() {
+    if (this.visiteur) return;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(this.data)); }
     catch (e) { console.warn('[store] sauvegarde impossible', e); }
   },
@@ -482,6 +484,7 @@ function afficherRoute() {
   const m = hash.match(/^#\/chapitre\/([a-z]+\d+)/);
   const rev = hash.match(/^#\/revision\/([a-z]+\d+)/);
   const eleve = hash.match(/^#\/prof\/eleve\/([^/?#]+)/);
+  if (hash === '#/decouvrir') return decouvrir();
   if (m) return renderChapter(m[1]);
   if (rev) return renderRevision(rev[1]);
   if (eleve) return renderProfEleve(decodeURIComponent(eleve[1]));
@@ -552,6 +555,29 @@ function setAffiche(html, classe = '') {
   el.hidden = !html;
   el.className = `affiche ${classe}`.trim();
   el.innerHTML = html || '';
+}
+
+// ---------------------------------------------------------------------
+//  Visite (lien « Découvrir en visiteur », adresse #/decouvrir)
+// ---------------------------------------------------------------------
+
+const CHAPITRE_VITRINE = 'p09'; // loi d'Ohm : montage animé, manipulable
+
+/** Ouvre le chapitre vitrine. Sans classe ni compte sur l'appareil, rien n'est enregistré. */
+function decouvrir() {
+  if (!Store.data.settings.niveau && !(Sync && Sync.compte())) {
+    Store.visiteur = true;
+    toast('Visite libre : rien n’est enregistré sur cet appareil.');
+  }
+  location.replace(`#/chapitre/${CHAPITRE_VITRINE}`);
+}
+
+/** Fin de visite (choix d'une classe ou connexion) : on repart de ce qui est sur l'appareil. */
+function finVisite() {
+  if (!Store.visiteur) return;
+  Store.visiteur = false;
+  Store.load();
+  applySettings();
 }
 
 // ---------------------------------------------------------------------
@@ -709,6 +735,10 @@ function renderChoixNiveau(root) {
     <section class="hero welcome">
       <h1>Bienvenue sur Cours Collège</h1>
       <p class="hero-sub">Cours, méthodes et exercices corrigés de la 5ᵉ à la 3ᵉ.</p>
+      <div class="visite">
+        <a class="btn btn-ghost" href="#/decouvrir">Découvrir en visiteur</a>
+        <span class="muted">Un chapitre avec son montage animé, sans compte.</span>
+      </div>
       ${enLigne ? `
       <div class="welcome-login">
         <h2>J'ai un pseudo et un code</h2>
@@ -724,6 +754,7 @@ function renderChoixNiveau(root) {
     </section>`;
   if (enLigne) formulaireConnexion(root.querySelector('[data-login]'), { apres: () => router() });
   root.querySelectorAll('[data-niveau]').forEach((b) => b.addEventListener('click', () => {
+    finVisite();
     Store.setNiveau(b.dataset.niveau);
     if (location.hash === '' || location.hash === '#/') renderHome(); else navigate('#/');
   }));
@@ -748,6 +779,7 @@ function formulaireConnexion(host, { apres } = {}) {
     if (!pseudo || !/^\d{4}$/.test(code)) { dire('Entre ton pseudo et ton code à 4 chiffres.', false); return; }
     const btn = form.querySelector('button');
     btn.disabled = true; dire('Connexion…', true);
+    finVisite();
     try {
       const eleve = await Sync.connecter(pseudo, code);
       dire(`Bienvenue ${eleve.pseudo} ! Progression récupérée`, true);

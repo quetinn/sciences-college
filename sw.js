@@ -10,7 +10,7 @@
 //  Bumper VERSION purge les anciens caches.
 // =====================================================================
 
-const VERSION = 'v23';
+const VERSION = 'v24';
 const CACHE = 'maths-college-' + VERSION;
 
 // Coquille de l'application (chemins relatifs à l'emplacement du SW = racine).

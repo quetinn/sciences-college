@@ -84,6 +84,11 @@ méthode en bref, un exercice par niveau, quiz) ou en **📚 Complète** (tout).
 fait sur la page du chapitre ou dans les Réglages. Un chapitre peut préciser son contenu
 express : `express: { cours: [0, 2], exercices: ['e01', 'e03', 'e05'] }`.
 
+## Visite
+
+`#/decouvrir` (bouton « Découvrir en visiteur » du premier écran) ouvre un chapitre vitrine. Sur un appareil sans
+classe ni compte, rien n'est enregistré jusqu'au choix d'une classe ou à la connexion.
+
 ## Comptes élèves et sauvegarde en ligne (Google Sheets)
 
 - Le tuteur crée chaque compte (**pseudo + code à 4 chiffres + classe**) dans l'**Espace tuteur**
