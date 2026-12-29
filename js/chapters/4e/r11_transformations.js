@@ -53,7 +53,7 @@ export default {
     { type: 'definition', titre: 'Symétrie axiale', contenu: "Pliage le long d'un axe. Par rapport à l'axe des abscisses : $M(x;y) \\mapsto M'(x\\,;-y)$. Par rapport à l'axe des ordonnées : $M(x;y) \\mapsto M'(-x\\,;y)$." },
     { type: 'definition', titre: 'Symétrie centrale', contenu: "Demi-tour autour d'un centre. Par rapport à l'origine $O$ : $M(x;y) \\mapsto M'(-x\\,;-y)$." },
     { type: 'figure', titre: 'Translation d\'un point', contenu: "Règle le vecteur $(a;b)$ : le point $M$ glisse vers son image $M'$ en ajoutant le vecteur à ses coordonnées.", render: (host) => translationFig(host) },
-    { type: 'exemple', enonce: '$M(2;-3)$ translaté du vecteur $(4;1)$. Coordonnées de $M\\,\'$ ?', solution_etapes: ["On ajoute le vecteur : $M'(2+4\\,;-3+1)$.", "$M'(6\\,;-2)$."] },
+    { type: 'exemple', enonce: '$M(2;-3)$ translaté du vecteur $(4;1)$. Coordonnées de $M\'$ ?', solution_etapes: ["On ajoute le vecteur : $M'(2+4\\,;-3+1)$.", "$M'(6\\,;-2)$."] },
   ],
 
   methode: [
